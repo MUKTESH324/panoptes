@@ -13,6 +13,7 @@ It exposes three tools and returns evidence-backed findings as JSON:
 | --- | --- |
 | `panoptes_scan` | Crawl + 21 non-destructive checks → `ScanResult` JSON (findings with severity, CWE, URL, evidence, remediation). |
 | `panoptes_hunt` | Full agentic hunt: planned checks, validation, exploit chains, access-control/IDOR/priv-esc/tenant testing, recommendations → `HuntResult` JSON. |
+| `panoptes_retest` | Re-run a finding's check against its URL → `{status: open\|resolved, matched_fingerprint, findings}`. Pass the original `fingerprint` to retest that specific finding — for the MCP host's retest/verification workflow. |
 | `panoptes_list_plugins` | The available checks. |
 
 Each tool call requires `authorized: true` (your affirmation of permission, on

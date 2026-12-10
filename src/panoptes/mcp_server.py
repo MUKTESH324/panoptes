@@ -28,7 +28,7 @@ import sys
 from typing import Any, Dict, Optional
 
 from . import __version__
-from .config import Config
+from .config import Config, HttpConfig
 from .engine import Engine
 from .hunt import Hunt
 from .plugins.base import discover
@@ -72,6 +72,25 @@ TOOLS = [
                            "strict": {"type": "boolean",
                                       "description": "Drop likely false positives."}},
             "required": ["target", "authorized"],
+        },
+    },
+    {
+        "name": "panoptes_retest",
+        "description": "Re-run a finding's check against its URL and report whether it is "
+                       "still 'open' or 'resolved'. Pass the original fingerprint to retest "
+                       "that specific finding. Use for verification / retest workflows.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "url": {"type": "string", "description": "The finding's URL to retest."},
+                "authorized": _COMMON_PROPS["authorized"],
+                "plugin": {"type": "string",
+                           "description": "The check to re-run (finding.plugin). Omit to run all."},
+                "fingerprint": {"type": "string",
+                                "description": "Original finding fingerprint to match."},
+                "allow_private": _COMMON_PROPS["allow_private"],
+            },
+            "required": ["url", "authorized"],
         },
     },
     {
@@ -132,6 +151,27 @@ async def call_tool(name: str, args: Dict[str, Any]) -> str:
         except (AuthorizationError, OutOfScopeError) as exc:
             raise ToolError(str(exc)) from exc
         return json.dumps(hunt.to_dict(), indent=2)
+
+    if name == "panoptes_retest":
+        url = args.get("url")
+        if not url or not isinstance(url, str):
+            raise ToolError("'url' is required")
+        if not args.get("authorized"):
+            raise ToolError("'authorized' must be true: affirm you have written permission "
+                            "to test this target.")
+        from .http_client import ScopedHttpClient
+        from .retest import retest_url
+        host = hostname(url)
+        scope = Scope(allow=[host] if host else [],
+                      allow_private=bool(args.get("allow_private")), authorized=True)
+        plugin_filter = [args["plugin"]] if args.get("plugin") else None
+        try:
+            async with ScopedHttpClient(scope, HttpConfig()) as client:
+                resp = await client.get(url)
+                out = await retest_url(url, client, resp, plugin_filter, args.get("fingerprint"))
+        except (AuthorizationError, OutOfScopeError) as exc:
+            raise ToolError(str(exc)) from exc
+        return json.dumps(out, indent=2)
 
     raise ToolError(f"unknown tool: {name!r}")
 

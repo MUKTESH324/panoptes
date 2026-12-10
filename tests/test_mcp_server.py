@@ -25,7 +25,8 @@ def test_initialize():
 def test_tools_list_has_scan_hunt_and_plugins():
     resp = dispatch(_req(2, "tools/list"))
     names = {t["name"] for t in resp["result"]["tools"]}
-    assert names == {"panoptes_scan", "panoptes_hunt", "panoptes_list_plugins"}
+    assert names == {"panoptes_scan", "panoptes_hunt", "panoptes_retest",
+                     "panoptes_list_plugins"}
     scan = next(t for t in resp["result"]["tools"] if t["name"] == "panoptes_scan")
     assert scan["inputSchema"]["required"] == ["target", "authorized"]
 
@@ -51,6 +52,21 @@ def test_scan_requires_authorization():
     resp = dispatch(_req(5, "tools/call",
                          {"name": "panoptes_scan",
                           "arguments": {"target": "https://example.com"}}))
+    assert resp["result"]["isError"] is True
+    assert "authorized" in resp["result"]["content"][0]["text"].lower()
+
+
+def test_retest_requires_url():
+    resp = dispatch(_req(8, "tools/call",
+                         {"name": "panoptes_retest", "arguments": {"authorized": True}}))
+    assert resp["result"]["isError"] is True
+    assert "url" in resp["result"]["content"][0]["text"].lower()
+
+
+def test_retest_requires_authorization():
+    resp = dispatch(_req(9, "tools/call",
+                         {"name": "panoptes_retest",
+                          "arguments": {"url": "https://example.com/"}}))
     assert resp["result"]["isError"] is True
     assert "authorized" in resp["result"]["content"][0]["text"].lower()
 

@@ -84,7 +84,7 @@ architecture** that makes new checks a few lines of code.
   `panoptes_hunt` over stdio JSON-RPC, so an orchestrator (e.g. **an MCP host**) can
   run Panoptes as a tool and ingest its evidence-backed findings. See
   [docs/an MCP host.md](docs/an MCP host.md).
-- ✅ **Tested** — 199 unit/integration tests, lint, type-check, and
+- ✅ **Tested** — 204 unit/integration tests, lint, type-check, and
   CI across Python 3.9–3.12.
 
 ## Install
