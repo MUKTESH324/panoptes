@@ -183,6 +183,8 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("providers", help="list available AI providers")
     # payloads
     sub.add_parser("payloads", help="list payload library vuln classes")
+    # mcp (run as an MCP tool server, e.g. a worker an MCP host can drive)
+    sub.add_parser("mcp", help="run as an MCP stdio tool server (scan/hunt tools)")
     return p
 
 
@@ -541,6 +543,9 @@ def main(argv: Optional[List[str]] = None) -> int:
         return _cmd_providers(args)
     if args.command == "payloads":
         return _cmd_payloads(args)
+    if args.command == "mcp":
+        from .mcp_server import main as mcp_main
+        return mcp_main()
     parser.print_help()
     return 2
 

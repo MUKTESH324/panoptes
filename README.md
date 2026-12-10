@@ -80,7 +80,11 @@ architecture** that makes new checks a few lines of code.
   stay polite and in control.
 - 📊 **Real reports** — SARIF for GitHub code scanning / CI, plus
   HackerOne-style Markdown and a self-contained HTML report.
-- ✅ **Tested** — 191 unit/integration tests, lint, type-check, and
+- 🔌 **Drivable as an MCP worker** — `panoptes mcp` exposes `panoptes_scan` /
+  `panoptes_hunt` over stdio JSON-RPC, so an orchestrator (e.g. **an MCP host**) can
+  run Panoptes as a tool and ingest its evidence-backed findings. See
+  [docs/an MCP host.md](docs/an MCP host.md).
+- ✅ **Tested** — 199 unit/integration tests, lint, type-check, and
   CI across Python 3.9–3.12.
 
 ## Install

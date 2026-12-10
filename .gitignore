@@ -28,3 +28,6 @@ config/*.local.yaml
 .DS_Store
 .idea/
 .vscode/
+
+# Stray scan outputs at repo root
+/report.html

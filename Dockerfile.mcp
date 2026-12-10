@@ -1,0 +1,33 @@
+# Panoptes as a stdio MCP tool image that an MCP host can drive.
+#
+# an MCP host runs external tools as task-scoped stdio MCP servers. Per the MCP host's
+# docs/MCP-CONTAINERS.md, such an image must derive from the an MCP host MCP *runtime*
+# base (it ships /usr/local/bin/mcp-bridge + /usr/local/bin/exec-wrap
+# and a Python runtime), run as uid/gid 10001 under a read-only rootfs, and
+# declare no extra VOLUMEs. This image adds Panoptes on top; the MCP host's runner
+# profile then launches `panoptes mcp` as the stdio server.
+#
+# Build the base first (from the an MCP host checkout):
+#   docker build -f Dockerfile.mcp-rea --target runtime -t mcp-runtime:local .
+# Then build this image (from the Panoptes checkout):
+#   docker build -f Dockerfile.mcp \
+#     --build-arg MCP_BASE=mcp-runtime:local -t mcp-panoptes:local .
+
+ARG MCP_BASE=mcp-runtime:local
+FROM ${MCP_BASE}
+
+# Install Panoptes into the image (no network needed at task time).
+# Run install as root, then drop back to the unprivileged MCP uid.
+USER root
+COPY pyproject.toml README.md /opt/panoptes/
+COPY src /opt/panoptes/src
+RUN pip install --no-cache-dir /opt/panoptes && rm -rf /root/.cache
+
+# Unprivileged MCP identity + read-only-rootfs friendly (Panoptes scans write
+# nothing to disk in scan/hunt mode).
+USER 10001
+
+# an MCP host launches the stdio server via its bridge; the runner profile sets the
+# command/args. For reference, the server is:
+ENTRYPOINT ["panoptes"]
+CMD ["mcp"]
