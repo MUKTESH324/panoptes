@@ -72,8 +72,25 @@ class ScanContext:
             url=url or self.url,
             site_wide=site_wide,
         )
+        self._attach_traffic(finding)
         self._findings.append(finding)
         return finding
+
+    def _attach_traffic(self, finding: Finding) -> None:
+        """Populate the finding's captured request/response for evidence binding."""
+        if finding.request or finding.response:
+            return
+        getter = getattr(self.client, "traffic_for", None)
+        if getter is not None:
+            traffic = getter(finding.url)
+            if traffic:
+                finding.request, finding.response = traffic
+                return
+        # Fall back to the primary response when it is the finding's URL.
+        if self.response is not None and finding.url == self.url:
+            from ..utils.traffic import format_request, format_response
+            finding.request = format_request(self.response)
+            finding.response = format_response(self.response)
 
     @property
     def findings(self) -> List[Finding]:

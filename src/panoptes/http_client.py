@@ -14,12 +14,13 @@ from __future__ import annotations
 
 import asyncio
 import time
-from typing import Optional
+from typing import Dict, Optional, Tuple
 
 import httpx
 
 from .config import AuthConfig, HttpConfig
 from .scope import Scope
+from .utils.traffic import format_request, format_response
 
 
 class RateLimiter:
@@ -65,6 +66,9 @@ class ScopedHttpClient:
         self._limiter = RateLimiter(self.config.requests_per_second)
         self._sem = asyncio.Semaphore(self.config.max_concurrency)
         self._client: Optional[httpx.AsyncClient] = None
+        # Captured request/response per URL, so findings can carry their evidence.
+        self._traffic: Dict[str, Tuple[str, str]] = {}
+        self._traffic_cap = 2000
 
     def _build_cookies(self) -> httpx.Cookies:
         jar = httpx.Cookies()
@@ -106,7 +110,9 @@ class ScopedHttpClient:
             await self._limiter.acquire()
             async with self._sem:
                 try:
-                    return await self._client.request(method, url, **kwargs)
+                    resp = await self._client.request(method, url, **kwargs)
+                    self._record(url, resp)
+                    return resp
                 except (httpx.TransportError, httpx.TimeoutException) as exc:
                     last_exc = exc
                     if attempt + 1 < attempts:
@@ -120,6 +126,19 @@ class ScopedHttpClient:
 
     async def post(self, url: str, **kwargs) -> httpx.Response:
         return await self.request("POST", url, **kwargs)
+
+    def _record(self, url: str, resp: httpx.Response) -> None:
+        try:
+            self._traffic[url] = (format_request(resp), format_response(resp))
+        except Exception:  # noqa: BLE001 - evidence capture must never break a scan
+            return
+        if len(self._traffic) > self._traffic_cap:
+            # Drop the oldest entry (dicts keep insertion order).
+            self._traffic.pop(next(iter(self._traffic)), None)
+
+    def traffic_for(self, url: str) -> Optional[Tuple[str, str]]:
+        """The (request_text, response_text) captured for a URL, if any."""
+        return self._traffic.get(url)
 
     def session_cookies(self) -> dict:
         """Current cookie jar as {name: value} (e.g. a login session)."""

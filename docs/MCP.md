@@ -16,6 +16,11 @@ It exposes three tools and returns evidence-backed findings as JSON:
 | `panoptes_retest` | Re-run a finding's check against its URL → `{status: open\|resolved, matched_fingerprint, findings}`. Pass the original `fingerprint` to retest that specific finding — for the MCP host's retest/verification workflow. |
 | `panoptes_list_plugins` | The available checks. |
 
+Every finding carries the **captured request/response** that produced it (in its
+`request` and `response` fields, with credential headers like `Authorization`,
+`Cookie` and `Set-Cookie` redacted), so an MCP host can bind the finding to its traffic
+directly instead of re-deriving it.
+
 Each tool call requires `authorized: true` (your affirmation of permission, on
 top of the MCP host's own scope/approval gates), is scope-locked to the target host,
 blocks private addresses unless `allow_private: true`, and honors the container's
