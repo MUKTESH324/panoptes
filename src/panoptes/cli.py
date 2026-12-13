@@ -105,6 +105,9 @@ def build_parser() -> argparse.ArgumentParser:
     h.add_argument("--no-crawl", action="store_true", help="scan only the target URL")
     h.add_argument("--render", action="store_true",
                    help="also discover URLs with a headless browser (needs Playwright)")
+    h.add_argument("--subdomains", action="store_true",
+                   help="discover subdomains via crt.sh and scan them too "
+                        "(broadens scope to *.<target-domain> — authorized use only)")
     h.add_argument("--stored-xss", action="store_true",
                    help="test for stored XSS by submitting benign markers to forms (writes test data)")
     h.add_argument("--auth-ratelimit", action="store_true",
@@ -209,6 +212,13 @@ def _load_config(args: argparse.Namespace) -> Config:
         cfg.crawl.max_depth = 0
     if getattr(args, "render", False):
         cfg.crawl.render = True
+    if getattr(args, "subdomains", False):
+        cfg.crawl.subdomains = True
+        # Opting into subdomains broadens scope to all subdomains of the target.
+        from urllib.parse import urlsplit
+        host = urlsplit(cfg.target).hostname or ""
+        if host and f"*.{host}" not in cfg.scope.allow:
+            cfg.scope.allow.append(f"*.{host}")
     if getattr(args, "stored_xss", False):
         cfg.stored_xss = True
     if getattr(args, "auth_ratelimit", False):

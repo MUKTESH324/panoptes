@@ -29,6 +29,7 @@ class CrawlConfig:
     max_urls: int = 200
     same_origin_only: bool = True
     render: bool = False  # use a headless browser (Playwright) to also discover URLs
+    subdomains: bool = False  # discover in-scope subdomains (crt.sh) and crawl them too
 
 
 @dataclass

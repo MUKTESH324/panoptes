@@ -150,6 +150,10 @@ class Hunt:
                 except Exception as exc:  # noqa: BLE001
                     result.errors.append(f"could not fetch target: {exc}")
 
+            # Optional subdomain discovery (CT logs) — crawl in-scope subdomains too.
+            if self.config.crawl.subdomains:
+                await self._subdomain_discover(client, pages, result)
+
             # Optional JS-rendering discovery (headless browser) to expand surface.
             if self.config.crawl.render:
                 await self._render_discover(client, pages, result)
@@ -360,6 +364,33 @@ class Hunt:
         except Exception as exc:  # noqa: BLE001
             result.errors.append(f"parameter discovery failed: {exc}")
         return findings
+
+    async def _subdomain_discover(self, client, pages, result) -> None:
+        """Discover in-scope subdomains (crt.sh) and crawl them into the surface."""
+        from .crawler import Crawler
+        from .subdomains import discover_subdomains
+        base = hostname(self.config.target)
+        if not base:
+            return
+        subs, errs = await discover_subdomains(base, self.scope,
+                                               timeout=self.config.http.timeout)
+        result.errors.extend(errs)
+        result.meta["subdomains_found"] = len(subs)
+        added = 0
+        start_host = base
+        for sub in subs:
+            if sub == start_host or len(pages) >= self.config.crawl.max_urls:
+                continue
+            start = f"https://{sub}/"
+            try:
+                sub_pages = await Crawler(client, self.scope, self.config.crawl).crawl(start)
+            except Exception:  # noqa: BLE001
+                continue
+            for url, resp in sub_pages.items():
+                if url not in pages and len(pages) < self.config.crawl.max_urls:
+                    pages[url] = resp
+                    added += 1
+        result.meta["subdomain_urls_added"] = added
 
     async def _render_discover(self, client, pages, result) -> None:
         """Use a headless browser to discover more in-scope URLs, then fetch them."""
