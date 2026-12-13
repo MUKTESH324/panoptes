@@ -290,6 +290,19 @@ Or drive everything from a config file:
 panoptes scan --config config/panoptes.example.yaml --i-am-authorized
 ```
 
+### OpenAPI / Swagger import
+
+Crawling only finds endpoints that pages link to. Point Panoptes at your API spec to scan every documented operation, including routes nothing links to:
+
+```bash
+panoptes scan https://api.example.com --i-am-authorized --openapi openapi.yaml
+```
+
+- Accepts OpenAPI 3.x and Swagger 2.0, as YAML or JSON.
+- Fills path and query parameters with sample values (honouring `example`, `default`, and `enum`) and sends a sampled JSON body where the spec has one.
+- **Read-only by default:** only `GET`, `HEAD`, and `OPTIONS` are sent. Write methods change data on a real API, so opt in explicitly with `--openapi-methods GET POST` and only against systems you can safely modify.
+- Every operation passes the same scope gate as a crawled URL. A spec whose `servers` point outside your scope is refused.
+
 ## How it works
 
 ```

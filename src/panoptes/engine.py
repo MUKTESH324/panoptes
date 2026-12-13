@@ -56,6 +56,9 @@ class Engine:
                 result.errors.append(f"crawl failed: {exc}")
                 pages = {}
 
+            if self.config.openapi.path:
+                await self._import_openapi(client, pages, result)
+
             if self.config.target not in pages:
                 # Ensure the target itself is scanned even if crawl skipped it.
                 try:
@@ -73,6 +76,33 @@ class Engine:
         result.findings = dedupe_findings(result.findings)
         result.finished_at = __import__("time").time()
         return result
+
+    async def _import_openapi(self, client, pages: dict, result: ScanResult) -> None:
+        """Add every documented operation from the spec to the pages to scan."""
+        from .openapi import build_operations, fetch_operations, load_spec
+
+        oa = self.config.openapi
+        try:
+            spec = load_spec(oa.path)
+            ops, skipped = build_operations(
+                spec, self.config.target, oa.methods, oa.max_operations
+            )
+        except (OSError, ValueError) as exc:
+            result.errors.append(f"openapi import failed: {exc}")
+            return
+
+        spec_pages, errors = await fetch_operations(client, ops)
+        for url, response in spec_pages.items():
+            pages.setdefault(url, response)
+        result.errors.extend(errors)
+        result.meta["openapi"] = {
+            "file": oa.path,
+            "operations": len(ops),
+            "fetched": len(spec_pages),
+            "skipped_methods": len(skipped),
+            "read_only": {m.upper() for m in oa.methods} <= {"GET", "HEAD", "OPTIONS"},
+        }
+        log.info("openapi: %d operations, %d skipped (write methods)", len(ops), len(skipped))
 
     async def _run_plugins(self, ctx: ScanContext, result: ScanResult) -> None:
         for plugin in self.plugins:
