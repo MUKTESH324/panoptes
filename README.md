@@ -5,9 +5,12 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/MUKTESH324/panoptes/actions/workflows/ci.yml"><img src="https://github.com/MUKTESH324/panoptes/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/MUKTESH324/panoptes/releases"><img src="https://img.shields.io/github/v/release/MUKTESH324/panoptes?sort=semver" alt="Release"></a>
   <img src="https://img.shields.io/badge/python-3.9%2B-blue" alt="Python">
   <img src="https://img.shields.io/badge/license-MIT-green" alt="License">
   <img src="https://img.shields.io/badge/output-JSON%20%7C%20SARIF%20%7C%20HTML%20%7C%20MD-7c3aed" alt="Reports">
+  <a href="https://github.com/MUKTESH324/panoptes/stargazers"><img src="https://img.shields.io/github/stars/MUKTESH324/panoptes?style=flat" alt="Stars"></a>
 </p>
 
 ---

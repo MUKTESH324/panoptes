@@ -1,26 +1,28 @@
-# Security & responsible use
+# Security Policy
 
-Panoptes is a tool for **authorized** security testing only.
+## Scope
 
-## Acceptable use
+This policy covers vulnerabilities in **Panoptes itself** (the scanner code),
+not findings you produce *with* Panoptes against third-party targets.
 
-Only scan systems you own or are explicitly, in writing, permitted to test
-(a signed engagement, a bug-bounty program whose scope includes the target, or
-your own lab). Unauthorized scanning may be illegal in your jurisdiction.
+## Reporting a vulnerability
 
-Panoptes enforces this with two hard gates that cannot be bypassed from config
-alone:
+Please report security issues privately rather than opening a public issue:
 
-1. **Authorization affirmation** — a scan refuses to start unless you pass
-   `--i-am-authorized` (or set `scope.authorized: true` / `PANOPTES_AUTHORIZED=1`).
-2. **Scope allowlist** — every request is checked against an explicit host
-   allowlist. Private, loopback and link-local addresses are blocked unless you
-   opt in with `--allow-private`.
+- Use GitHub's **private vulnerability reporting** (Security → "Report a
+  vulnerability") on this repository, or
+- Open a minimal issue asking for a private channel, without disclosing details.
 
-The built-in checks are **non-destructive detection probes** (they identify
-likely issues; they do not exploit, extract data, or modify state).
+Please include a description, affected version/commit, and reproduction steps.
+We aim to acknowledge reports within a few days.
 
-## Reporting a vulnerability in Panoptes itself
+## Responsible use
 
-Please open a private security advisory on the repository rather than a public
-issue. Include reproduction steps and affected versions.
+Panoptes is for **authorized** security testing only. Running it against systems
+you do not own or have explicit permission to test may be illegal. The
+`--i-am-authorized` gate exists to make that an explicit, deliberate choice —
+not a formality. You are responsible for your use of this tool.
+
+## Supported versions
+
+Panoptes is pre-1.0; only the latest release/`main` receives fixes.

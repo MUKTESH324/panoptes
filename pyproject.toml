@@ -41,7 +41,9 @@ panoptes = "panoptes.cli:main"
 
 [project.urls]
 Homepage = "https://github.com/MUKTESH324/panoptes"
+Repository = "https://github.com/MUKTESH324/panoptes"
 Issues = "https://github.com/MUKTESH324/panoptes/issues"
+Changelog = "https://github.com/MUKTESH324/panoptes/blob/main/CHANGELOG.md"
 
 [tool.setuptools.packages.find]
 where = ["src"]

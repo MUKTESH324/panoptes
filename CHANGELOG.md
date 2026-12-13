@@ -1,0 +1,41 @@
+# Changelog
+
+All notable changes to Panoptes are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+## [0.1.0] - 2026-12-13
+
+First tagged release.
+
+### Added
+- **Scan engine** — async crawler + plugin registry running a suite of
+  non-destructive checks, with JSON / SARIF / Markdown / HTML reporters.
+- **Check plugins (21)** — security-headers, cookie-flags, cors-misconfig,
+  info-disclosure, reflected-xss, dom-xss, stored-xss, sqli-error, open-redirect,
+  csrf, jwt, ssrf, ssti, path-traversal, command-injection, exposed-files,
+  graphql, xxe, deserialization, websocket, method-tampering, privilege-params.
+- **Access-control passes** — missing-auth, IDOR, privilege-escalation (CWE-269),
+  tenant-isolation (CWE-639).
+- **Hunt mode** — agentic plan → validate → chains → authz → confirmation flow.
+- **Confirmation layer** — browser-verified XSS (headless Chromium) and
+  OOB-confirmed SSRF/XXE, upgrading heuristic hits to high confidence.
+- **Authenticated scanning** — session cookies / headers bound to the target host
+  and redacted from logs and reports.
+- **Bounded proof-of-concept** (`--exploit`) — non-destructive impact
+  demonstration: RCE via a read-only `id`, SQLi via DB-version extraction only.
+- **Evidence** — per-finding request/response capture with credential redaction;
+  `retest` to re-verify a prior finding.
+- **Subdomain discovery** (`--subdomains`) — passive crt.sh enumeration,
+  scope-broadened to `*.<host>`.
+- **Pluggable AI** — optional payload generation and an AI analyst executive summary.
+- **MCP server** — `panoptes_scan`, `panoptes_hunt`, `panoptes_retest`,
+  `panoptes_list_plugins` tools (stdio JSON-RPC) so orchestrators can drive it.
+- **Scope safety** — allowlist + `--i-am-authorized` gate; rate-limited,
+  scope-enforced HTTP client.
+
+[Unreleased]: https://github.com/MUKTESH324/panoptes/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/MUKTESH324/panoptes/releases/tag/v0.1.0
