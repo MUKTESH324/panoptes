@@ -70,7 +70,11 @@ TOOLS = [
             "type": "object",
             "properties": {**_COMMON_PROPS,
                            "strict": {"type": "boolean",
-                                      "description": "Drop likely false positives."}},
+                                      "description": "Drop likely false positives."},
+                           "exploit": {"type": "boolean",
+                                       "description": "Attach a bounded, non-destructive "
+                                       "PoC to confirmed findings (RCE via `id`, SQLi "
+                                       "DB-version only; no data dumping/shells)."}},
             "required": ["target", "authorized"],
         },
     },
@@ -146,6 +150,7 @@ async def call_tool(name: str, args: Dict[str, Any]) -> str:
 
     if name == "panoptes_hunt":
         cfg, scope = _config_for(args)
+        cfg.exploit = bool(args.get("exploit"))
         try:
             hunt = await Hunt(cfg, scope, strict=bool(args.get("strict"))).run()
         except (AuthorizationError, OutOfScopeError) as exc:

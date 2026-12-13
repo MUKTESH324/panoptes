@@ -70,6 +70,10 @@ architecture** that makes new checks a few lines of code.
   prioritized, tool-by-tool checklist.
 - 🔐 **Authenticated scanning** — session cookies / headers, bound to the target
   host and kept out of logs and reports.
+- 💥 **Bounded proof-of-concept** (`--exploit`) — demonstrates impact on confirmed
+  findings for your report: RCE via a read-only `id`, SQLi via DB-version
+  extraction only. Non-destructive by design — no data dumping, shells, or
+  destructive writes.
 - 🤖 **Pluggable AI** — optional payload generation **and** an AI analyst that
   writes an executive summary + prioritized risk/remediation narrative from the
   findings (`--ai-report`). OpenAI-compatible, Anthropic, or local **Ollama**,
@@ -84,7 +88,7 @@ architecture** that makes new checks a few lines of code.
   `panoptes_hunt` over stdio JSON-RPC, so an orchestrator (e.g. **an MCP host**) can
   run Panoptes as a tool and ingest its evidence-backed findings. See
   [docs/an MCP host.md](docs/an MCP host.md).
-- ✅ **Tested** — 213 unit/integration tests, lint, type-check, and
+- ✅ **Tested** — 219 unit/integration tests, lint, type-check, and
   CI across Python 3.9–3.12.
 
 ## Install

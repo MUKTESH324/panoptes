@@ -87,6 +87,9 @@ class Finding:
     site_wide: bool = False
     # How many locations this (deduped) finding was observed at.
     occurrences: int = 1
+    # Bounded, non-destructive proof-of-concept output (set by --exploit).
+    proof: str = ""
+    exploited: bool = False
 
     @property
     def fingerprint(self) -> str:

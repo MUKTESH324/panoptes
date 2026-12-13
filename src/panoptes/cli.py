@@ -112,6 +112,9 @@ def build_parser() -> argparse.ArgumentParser:
                    help="test for stored XSS by submitting benign markers to forms (writes test data)")
     h.add_argument("--auth-ratelimit", action="store_true",
                    help="test login throttling with failed logins for a random user (needs --login-url)")
+    h.add_argument("--exploit", action="store_true",
+                   help="prove confirmed findings with a bounded, non-destructive PoC "
+                        "(RCE via read-only `id`, SQLi DB-version only; no data dumping/shells)")
     h.add_argument("--verify-xss", action="store_true",
                    help="browser-confirm XSS execution with a headless browser (needs Playwright)")
     h.add_argument("--ai-report", action="store_true",
@@ -223,6 +226,8 @@ def _load_config(args: argparse.Namespace) -> Config:
         cfg.stored_xss = True
     if getattr(args, "auth_ratelimit", False):
         cfg.auth_ratelimit = True
+    if getattr(args, "exploit", False):
+        cfg.exploit = True
     if getattr(args, "verify_xss", False):
         cfg.verify_xss = True
     if getattr(args, "ai_report", False):

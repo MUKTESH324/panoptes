@@ -129,6 +129,8 @@ def render_hunt_markdown(hunt) -> str:
         ]
         if f.evidence:
             lines += ["```", f.evidence, "```", ""]
+        if getattr(f, "proof", ""):
+            lines += [f"**💥 PoC:** {f.proof}", ""]
         if f.remediation:
             lines += [f"**Fix:** {f.remediation}", ""]
 
@@ -280,13 +282,17 @@ def _card_html(g: _Group, e, confirmed: bool = False) -> str:
         meta.append(e(f.owasp))
     meta.append(f"plugin <code>{e(f.plugin)}</code>")
     ev = f'<h4>Evidence</h4><pre>{e(f.evidence)}</pre>' if f.evidence else ""
+    poc = (f'<h4>💥 Proof of concept</h4><pre class="poc">{e(f.proof)}</pre>'
+           if getattr(f, "proof", "") else "")
     fix = f'<h4>Fix</h4><p>{e(f.remediation)}</p>' if f.remediation else ""
+    if getattr(f, "exploited", False):
+        badges += '<span class="badge poc">exploited</span>'
     return (f'<article class="finding" style="--c:{_COLOR[f.severity]}">'
             f'<header>{badges}<h3>{e(f.title)}</h3></header>'
             f'<p class="muted">{" · ".join(meta)}</p>'
             f'<p>{e(f.description)}</p>'
             f'<h4>Affected ({len(uniq)})</h4><ul class="urls">{shown}{more}</ul>'
-            f'{ev}{fix}</article>')
+            f'{ev}{poc}{fix}</article>')
 
 
 _PAGE = """<!doctype html>
@@ -313,6 +319,7 @@ _PAGE = """<!doctype html>
   .badge.confirmed {{ background:#065f46; color:#d1fae5; }}
   .badge.review {{ background:#374151; color:#e5e7eb; }}
   .badge.authz {{ background:#6d28d9; color:#ede9fe; }}
+  .badge.poc {{ background:#991b1b; color:#fee2e2; }}
   .muted {{ color:var(--muted); font-size:.85rem; }}
   .urls {{ margin:.35rem 0; padding-left:1.1rem; }}
   pre {{ background:rgba(127,127,127,.12); padding:.6rem; border-radius:8px; overflow:auto; font-size:.85rem; }}

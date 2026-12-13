@@ -265,6 +265,11 @@ class Hunt:
         result.verdicts = validation.verdicts
 
         kept = validation.kept
+
+        # Optional bounded proof-of-concept on confirmed findings (opt-in).
+        if self.config.exploit:
+            await self._exploit_pass(kept, result)
+
         # Exploit chains built from kept findings.
         result.chains = ChainBuilder().build(kept)
 
@@ -418,6 +423,22 @@ class Hunt:
                 continue
         result.meta["rendered"] = True
         result.meta["rendered_urls_added"] = added
+
+    async def _exploit_pass(self, kept, result) -> None:
+        """Attach a bounded, non-destructive PoC to confirmed findings."""
+        from .exploit import prove_findings
+        auth = AuthConfig(
+            headers=dict(self.config.auth.headers),
+            cookies={**self.config.auth.cookies, **self._session_cookies},
+        )
+        try:
+            async with ScopedHttpClient(
+                self.scope, self.config.http, auth=auth,
+                cookie_domain=hostname(self.config.target),
+            ) as client:
+                result.meta["exploited"] = await prove_findings(kept, client)
+        except Exception as exc:  # noqa: BLE001
+            result.errors.append(f"exploit pass failed: {exc}")
 
     async def _stored_xss_pass(self, pages, raw, result) -> None:
         from .stored_xss import find_stored_xss

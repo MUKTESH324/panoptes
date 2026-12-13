@@ -142,6 +142,7 @@ class Config:
     exclude_plugins: List[str] = field(default_factory=list)
     stored_xss: bool = False  # opt-in: submits benign test data to forms
     auth_ratelimit: bool = False  # opt-in: sends failed logins to test throttling
+    exploit: bool = False  # opt-in: bounded non-destructive proof-of-concept
     verify_xss: bool = False  # opt-in: browser-confirm XSS execution (needs Playwright)
     ai_report: bool = False  # opt-in: LLM executive-summary analyst (needs an AI provider)
     http: HttpConfig = field(default_factory=HttpConfig)
