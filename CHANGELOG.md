@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-13
+
+### Added
+- Release automation via GitHub Actions **Trusted Publishing** (OIDC) — tagging
+  `vX.Y.Z` builds, publishes to PyPI with no stored token, and attaches artifacts
+  to a GitHub Release. See `RELEASING.md`.
+- Project docs: `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`, and
+  GitHub issue / pull-request templates.
+
+### Changed
+- README now shows live CI, release, and stars badges.
+
 ## [0.1.0] - 2026-12-13
 
 First tagged release.
@@ -37,5 +49,6 @@ First tagged release.
 - **Scope safety** — allowlist + `--i-am-authorized` gate; rate-limited,
   scope-enforced HTTP client.
 
-[Unreleased]: https://github.com/MUKTESH324/panoptes/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/MUKTESH324/panoptes/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/MUKTESH324/panoptes/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/MUKTESH324/panoptes/releases/tag/v0.1.0
