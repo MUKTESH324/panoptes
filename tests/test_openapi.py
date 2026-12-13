@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import pytest
-
 from conftest import FakeClient, make_response
 
 from panoptes.config import Config, OpenApiConfig
