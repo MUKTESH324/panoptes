@@ -122,6 +122,16 @@ class OobConfig:
 
 
 @dataclass
+class OpenApiConfig:
+    """Import an OpenAPI/Swagger spec and scan every documented operation."""
+
+    path: str = ""  # path to a YAML or JSON spec; empty = disabled
+    # Read-only by default. Write methods change data on a real API; opt in.
+    methods: List[str] = field(default_factory=lambda: ["GET", "HEAD", "OPTIONS"])
+    max_operations: int = 200
+
+
+@dataclass
 class AccessControlConfig:
     """Access-control / IDOR testing options."""
 
@@ -156,6 +166,7 @@ class Config:
     discovery: DiscoveryConfig = field(default_factory=DiscoveryConfig)
     nuclei: NucleiConfig = field(default_factory=NucleiConfig)
     oob: OobConfig = field(default_factory=OobConfig)
+    openapi: OpenApiConfig = field(default_factory=OpenApiConfig)
 
     @classmethod
     def from_dict(cls, data: Dict[str, Any]) -> "Config":
@@ -172,6 +183,7 @@ class Config:
             "discovery": DiscoveryConfig,
             "nuclei": NucleiConfig,
             "oob": OobConfig,
+            "openapi": OpenApiConfig,
         }
         kwargs: Dict[str, Any] = {}
         for f in fields(cls):

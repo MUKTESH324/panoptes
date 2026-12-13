@@ -65,6 +65,11 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--max-urls", type=int, help="cap on URLs to crawl")
     s.add_argument("--depth", type=int, help="max crawl depth")
     s.add_argument("--no-crawl", action="store_true", help="scan only the target URL")
+    s.add_argument("--openapi", metavar="FILE",
+                   help="import an OpenAPI/Swagger spec (YAML or JSON) and scan its operations")
+    s.add_argument("--openapi-methods", nargs="*", metavar="METHOD",
+                   help="HTTP methods to send from the spec (default: GET HEAD OPTIONS). "
+                        "Write methods such as POST DELETE change data on a real API.")
     s.add_argument("--insecure", action="store_true", help="do not verify TLS certs")
     s.add_argument("--header", "-H", action="append", default=[], metavar="'Name: Value'",
                    help="extra header sent on every request (repeatable), e.g. -H 'Authorization: Bearer ...'")
@@ -213,6 +218,10 @@ def _load_config(args: argparse.Namespace) -> Config:
     if args.no_crawl:
         cfg.crawl.enabled = False
         cfg.crawl.max_depth = 0
+    if getattr(args, "openapi", None):
+        cfg.openapi.path = args.openapi
+    if getattr(args, "openapi_methods", None):
+        cfg.openapi.methods = [m.upper() for m in args.openapi_methods]
     if getattr(args, "render", False):
         cfg.crawl.render = True
     if getattr(args, "subdomains", False):
