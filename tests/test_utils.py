@@ -11,6 +11,15 @@ def test_iter_param_injections():
     assert "page=2" in out["q"]  # other params preserved
 
 
+def test_iter_param_injections_append_mode():
+    url = "https://example.com/s?q=apple&page=2"
+    out = dict(iter_param_injections(url, "'", mode="append"))
+    assert set(out) == {"q", "page"}
+    assert "q=apple%27" in out["q"]  # payload appended to the real value
+    assert "page=2" in out["q"]  # other params preserved
+    assert "page=2%27" in out["page"]
+
+
 def test_has_query_params():
     assert has_query_params("https://example.com/?a=1")
     assert not has_query_params("https://example.com/")

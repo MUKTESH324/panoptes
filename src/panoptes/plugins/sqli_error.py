@@ -44,14 +44,23 @@ class SqliError(Plugin):
         if baseline_has_error:
             return  # pre-existing error, cannot attribute to our probe
 
-        for param, mutated in iter_param_injections(ctx.url, "'"):
-            try:
-                resp = await ctx.client.get(mutated)
-            except Exception:  # noqa: BLE001
-                continue
-            body = response_text(resp)
-            match = _SQL_RE.search(body)
-            if match:
+        # Try the quote appended to the real value first (breaks out of a
+        # surrounding string such as LIKE '%<value>%'), then the bare-quote
+        # replacement (reaches numeric/unquoted contexts). Report each
+        # parameter at most once.
+        reported: set[str] = set()
+        for mode in ("append", "replace"):
+            for param, mutated in iter_param_injections(ctx.url, "'", mode=mode):
+                if param in reported:
+                    continue
+                try:
+                    resp = await ctx.client.get(mutated)
+                except Exception:  # noqa: BLE001
+                    continue
+                match = _SQL_RE.search(response_text(resp))
+                if not match:
+                    continue
+                reported.add(param)
                 self._report(
                     ctx,
                     title=f"Possible SQL injection in parameter '{param}'",

@@ -11,6 +11,7 @@ from panoptes.plugins.base import ScanContext
 from panoptes.plugins.command_injection import CommandInjection
 from panoptes.plugins.exposed_files import ExposedFiles
 from panoptes.plugins.path_traversal import PathTraversal
+from panoptes.plugins.sqli_error import SqliError
 from panoptes.plugins.ssti import SstiProbe
 
 
@@ -64,6 +65,34 @@ async def test_path_traversal_ignores_non_file_params():
 
     # 'q' is not file-like and its value has no / or .
     assert await _run(PathTraversal(), "https://example.com/?q=hello", handler) == []
+
+
+# -- Error-based SQLi ------------------------------------------------------
+
+async def test_sqli_error_detects_appended_quote_only():
+    """Juice Shop case: a bare quote yields an empty result set, but a quote
+    appended to a valid value breaks the SQL string and leaks SQLITE_ERROR."""
+    def handler(url, kwargs):
+        q = _val(url, "q")
+        if q.endswith("'") and q != "'":  # value + quote breaks out of the string
+            return make_response(
+                url, status=500,
+                text="<title>Error: SQLITE_ERROR: near \"'%'\": syntax error</title>")
+        return make_response(url, text='{"status":"success","data":[]}')
+
+    findings = await _run(SqliError(), "https://example.com/s?q=apple", handler)
+    assert len(findings) == 1
+    assert findings[0].cwe == "CWE-89"
+    assert "sqlite_error" in findings[0].evidence.lower()
+
+
+async def test_sqli_error_reports_each_param_once():
+    def handler(url, kwargs):
+        return make_response(url, status=500, text="SQLITE_ERROR: syntax error")
+
+    # Both modes (append + replace) would match; the param must report once.
+    findings = await _run(SqliError(), "https://example.com/s?q=apple", handler)
+    assert len(findings) == 1
 
 
 # -- Command injection -----------------------------------------------------
