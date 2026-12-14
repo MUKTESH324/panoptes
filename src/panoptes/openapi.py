@@ -16,7 +16,7 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Tuple
-from urllib.parse import quote, urlencode, urljoin
+from urllib.parse import quote, urlencode, urljoin, urlsplit, urlunsplit
 
 import httpx
 
@@ -26,6 +26,27 @@ HTTP_METHODS = ("get", "put", "post", "delete", "patch", "head", "options")
 SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
 MAX_REF_DEPTH = 8
 MAX_PROPERTIES = 20
+
+# Sentinel meaning "probe the target for a spec at well-known locations"
+AUTO = "auto"
+
+# Well-known paths where OpenAPI/Swagger specs are commonly served, in the
+# order they are probed. Covers hand-rolled JSON/YAML, springdoc (v3) and
+# springfox (v2) defaults, ASP.NET Swashbuckle, and api-docs conventions.
+COMMON_SPEC_PATHS = (
+    "/openapi.json",
+    "/openapi.yaml",
+    "/swagger.json",
+    "/swagger.yaml",
+    "/v3/api-docs",
+    "/v2/api-docs",
+    "/api-docs",
+    "/swagger/v1/swagger.json",
+    "/api/openapi.json",
+    "/api/swagger.json",
+    "/.well-known/openapi.json",
+    "/docs/openapi.json",
+)
 
 
 @dataclass
@@ -64,6 +85,53 @@ async def fetch_spec(client, url: str) -> Dict[str, Any]:
     """Fetch a spec served at a URL and parse it (through the scoped client)."""
     resp = await client.get(url)
     return parse_spec(resp.text, url)
+
+
+def _spec_root(target: str) -> str:
+    """Return the scheme://host[:port]/ root the common spec paths hang off."""
+    parts = urlsplit(target)
+    return urlunsplit((parts.scheme, parts.netloc, "/", "", ""))
+
+
+async def discover_spec(client, target: str) -> Tuple[Dict[str, Any], str]:
+    """Probe the target for a spec at well-known paths; return (spec, url).
+
+    Each candidate is fetched through the scoped client; a non-200 response or
+    a body that is not a valid OpenAPI/Swagger document is skipped. The first
+    that parses wins. Raises ValueError if none of the paths yield a spec.
+    """
+    root = _spec_root(target)
+    for path in COMMON_SPEC_PATHS:
+        url = urljoin(root, path.lstrip("/"))
+        try:
+            resp = await client.get(url)
+        except Exception:  # noqa: BLE001 - unreachable candidate, try the next
+            continue
+        if getattr(resp, "status_code", 0) != 200:
+            continue
+        try:
+            spec = parse_spec(resp.text, url)
+        except ValueError:
+            continue  # 404 page, HTML, or JSON that is not a spec
+        log.info("openapi: discovered spec at %s", url)
+        return spec, url
+    raise ValueError(
+        "no OpenAPI/Swagger spec found at common paths: "
+        + ", ".join(COMMON_SPEC_PATHS)
+    )
+
+
+async def resolve_spec(client, spec_ref: str, target: str) -> Tuple[Dict[str, Any], str]:
+    """Load a spec from the configured reference; return (spec, source label).
+
+    ``spec_ref`` is the sentinel ``"auto"`` (probe the target), an http(s) URL,
+    or a local file path.
+    """
+    if spec_ref == AUTO:
+        return await discover_spec(client, target)
+    if is_url(spec_ref):
+        return await fetch_spec(client, spec_ref), spec_ref
+    return load_spec(spec_ref), spec_ref
 
 
 def build_operations(

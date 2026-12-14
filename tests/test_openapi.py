@@ -230,3 +230,67 @@ async def test_engine_import_fetches_spec_from_url():
 
     assert pages, "operations from the URL-fetched spec should be scanned"
     assert result.meta["openapi"]["operations"] >= 1
+
+
+# -- Auto-discovery --------------------------------------------------------
+
+async def test_discover_spec_finds_a_later_common_path():
+    import json
+
+    from panoptes.openapi import discover_spec
+
+    # Earlier candidates 404; the spec lives at /swagger.json (4th probe).
+    def handler(url, kwargs):
+        if url.endswith("/swagger.json"):
+            return make_response(url, status=200, text=json.dumps(OAS3))
+        return make_response(url, status=404, text="not found")
+
+    spec, source = await discover_spec(FakeClient(handler), TARGET)
+    assert "/users/{id}" in spec["paths"]
+    assert source == "https://api.example.com/swagger.json"
+
+
+async def test_discover_spec_ignores_non_spec_200_pages():
+    from panoptes.openapi import discover_spec
+
+    # Every path returns 200 but with an HTML body (e.g. SPA catch-all route),
+    # which is not a valid spec, so discovery must fail rather than accept it.
+    def handler(url, kwargs):
+        return make_response(url, status=200, text="<!doctype html><html></html>")
+
+    with pytest.raises(ValueError, match="no OpenAPI/Swagger spec found"):
+        await discover_spec(FakeClient(handler), TARGET)
+
+
+async def test_engine_import_auto_discovers_spec():
+    import json
+
+    def handler(url, kwargs):
+        if url.endswith("/openapi.json"):
+            return make_response(url, status=200, text=json.dumps(OAS3))
+        if "/api-docs" in url or "swagger" in url:
+            return make_response(url, status=404, text="nope")
+        return make_response(url, status=200, text="{}")  # operation fetches
+
+    cfg = Config(target=TARGET)
+    cfg.openapi = OpenApiConfig(path="auto")
+    engine = Engine(cfg, Scope(allow=["api.example.com"], authorized=True))
+    pages: dict = {}
+    result = ScanResult(target=TARGET)
+    await engine._import_openapi(FakeClient(handler), pages, result)
+
+    assert pages, "auto-discovered spec operations should be scanned"
+    assert result.meta["openapi"]["spec"] == "https://api.example.com/openapi.json"
+    assert result.meta["openapi"]["operations"] >= 1
+
+
+async def test_engine_import_auto_reports_when_no_spec_found():
+    def handler(url, kwargs):
+        return make_response(url, status=404, text="not found")
+
+    cfg = Config(target=TARGET)
+    cfg.openapi = OpenApiConfig(path="auto")
+    engine = Engine(cfg, Scope(allow=["api.example.com"], authorized=True))
+    result = ScanResult(target=TARGET)
+    await engine._import_openapi(FakeClient(handler), {}, result)
+    assert any("openapi import failed" in e for e in result.errors)

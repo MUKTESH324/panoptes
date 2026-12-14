@@ -81,3 +81,25 @@ def test_subdomains_keeps_apex_host_in_scope():
     scope = Scope(allow=cfg.scope.allow, authorized=True)
     assert scope.host_allowed("example.com")       # apex still reachable
     assert scope.host_allowed("api.example.com")   # subdomains reachable
+
+
+def test_openapi_flag_without_value_enables_auto_discovery():
+    from panoptes.cli import _load_config, build_parser
+
+    # Bare --openapi (no value) means "auto-discover the spec on the target".
+    args = build_parser().parse_args(
+        ["hunt", "https://example.com", "--i-am-authorized", "--openapi"]
+    )
+    cfg = _load_config(args)
+    assert cfg.openapi.path == "auto"
+
+
+def test_openapi_flag_with_value_keeps_the_path():
+    from panoptes.cli import _load_config, build_parser
+
+    args = build_parser().parse_args(
+        ["scan", "https://example.com", "--i-am-authorized",
+         "--openapi", "https://example.com/openapi.json"]
+    )
+    cfg = _load_config(args)
+    assert cfg.openapi.path == "https://example.com/openapi.json"

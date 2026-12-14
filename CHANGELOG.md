@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- `--openapi` can now auto-discover the spec. Passing the flag with no value
+  (on `scan` or `hunt`) probes the target at common spec locations
+  (`/openapi.json`, `/swagger.json`, `/v3/api-docs`, `/v2/api-docs`,
+  `/api-docs`, `/swagger/v1/swagger.json`, and more) and imports the first
+  valid document found. An explicit file path or URL still works as before.
+
 ## [0.2.2] - 2026-12-14
 
 ### Fixed

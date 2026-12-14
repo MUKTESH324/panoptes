@@ -376,10 +376,10 @@ class Hunt:
 
     async def _import_openapi(self, client, pages, result) -> None:
         """Import an OpenAPI/Swagger spec and add its operations to the hunt surface."""
-        from .openapi import build_operations, fetch_operations, fetch_spec, is_url, load_spec
+        from .openapi import build_operations, fetch_operations, resolve_spec
         oa = self.config.openapi
         try:
-            spec = await fetch_spec(client, oa.path) if is_url(oa.path) else load_spec(oa.path)
+            spec, spec_source = await resolve_spec(client, oa.path, self.config.target)
             ops, skipped = build_operations(
                 spec, self.config.target, oa.methods, oa.max_operations
             )
@@ -394,7 +394,7 @@ class Hunt:
             pages.setdefault(url, response)
         result.errors.extend(errors)
         result.meta["openapi"] = {
-            "spec": oa.path, "operations": len(ops), "fetched": len(spec_pages),
+            "spec": spec_source, "operations": len(ops), "fetched": len(spec_pages),
             "skipped_methods": len(skipped),
             "read_only": {m.upper() for m in oa.methods} <= {"GET", "HEAD", "OPTIONS"},
         }
