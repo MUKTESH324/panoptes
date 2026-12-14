@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-13
+
+### Fixed
+- `panoptes --version` now reports the installed package version (derived from
+  package metadata) instead of a hardcoded string that could drift from
+  `pyproject.toml`.
+
 ## [0.1.1] - 2026-12-13
 
 ### Added
@@ -49,6 +56,7 @@ First tagged release.
 - **Scope safety** — allowlist + `--i-am-authorized` gate; rate-limited,
   scope-enforced HTTP client.
 
-[Unreleased]: https://github.com/MUKTESH324/panoptes/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/MUKTESH324/panoptes/compare/v0.1.2...HEAD
+[0.1.2]: https://github.com/MUKTESH324/panoptes/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/MUKTESH324/panoptes/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/MUKTESH324/panoptes/releases/tag/v0.1.0
