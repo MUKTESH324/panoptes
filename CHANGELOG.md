@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-14
+
+### Fixed
+- `--subdomains` no longer scopes out the target's apex host. It added only
+  the wildcard `*.host` to the allowlist, but a wildcard does not match the
+  bare apex, so the target itself fell out of scope and the hunt fetched 0
+  URLs. The apex host is now kept in scope alongside the wildcard.
+- Subdomain discovery now reports an informative error when the crt.sh request
+  fails with an exception that stringifies empty (e.g. some httpx timeouts),
+  instead of a blank "subdomain discovery failed:".
+
 ## [0.2.0] - 2026-12-13
 
 ### Added
