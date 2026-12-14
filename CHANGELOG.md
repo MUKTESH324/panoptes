@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-14
+
+### Fixed
+- Error-based SQL injection detection no longer misses injections that only
+  surface when a quote is appended to a valid value. The `sqli-error` plugin
+  replaced a parameter's value with a lone single quote (`q='`), which reaches
+  numeric/unquoted contexts but misses the common case where the value sits
+  inside a quoted string (e.g. `LIKE '%<value>%'`): there a bare quote returns
+  an empty result set instead of a database error. The plugin now probes the
+  appended quote first, then the bare-quote replacement, reporting each
+  parameter at most once. `iter_param_injections` gained an opt-in `append`
+  mode; the default `replace` behaviour is unchanged, so reflected-XSS, SSRF,
+  SSTI, path-traversal, open-redirect and command-injection probes are
+  unaffected.
+
 ## [0.2.1] - 2026-12-14
 
 ### Fixed
