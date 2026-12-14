@@ -56,6 +56,7 @@ async def discover_subdomains(
             resp.raise_for_status()
             names = parse_crtsh(resp.text, base_domain)
     except Exception as exc:  # noqa: BLE001 - recon is best-effort
-        return [], [f"subdomain discovery failed: {exc}"]
+        detail = str(exc) or type(exc).__name__  # some httpx timeouts stringify empty
+        return [], [f"subdomain discovery failed (crt.sh): {detail}"]
     in_scope = sorted(n for n in names if scope.host_allowed(n))
     return in_scope, []

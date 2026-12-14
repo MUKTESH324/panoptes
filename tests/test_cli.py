@@ -63,3 +63,21 @@ def test_portscan_runs_and_outputs_json(capsys):
     data = json.loads(capsys.readouterr().out)
     assert data["host"] == "127.0.0.1"
     assert data["method"] == "connect"
+
+
+def test_subdomains_keeps_apex_host_in_scope():
+    # Regression: --subdomains broadens scope to *.host, but the apex host
+    # itself must stay in scope (a wildcard does not match the bare apex),
+    # otherwise the target gets scoped out and nothing is scanned.
+    from panoptes.cli import _load_config, build_parser
+    from panoptes.scope import Scope
+
+    args = build_parser().parse_args(
+        ["hunt", "https://example.com", "--i-am-authorized", "--subdomains"]
+    )
+    cfg = _load_config(args)
+    assert "example.com" in cfg.scope.allow
+    assert "*.example.com" in cfg.scope.allow
+    scope = Scope(allow=cfg.scope.allow, authorized=True)
+    assert scope.host_allowed("example.com")       # apex still reachable
+    assert scope.host_allowed("api.example.com")   # subdomains reachable

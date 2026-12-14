@@ -232,10 +232,14 @@ def _load_config(args: argparse.Namespace) -> Config:
     if getattr(args, "subdomains", False):
         cfg.crawl.subdomains = True
         # Opting into subdomains broadens scope to all subdomains of the target.
+        # Add the apex host as well: the wildcard *.host does not match the apex
+        # itself (fnmatch), so without this the target would be scoped out.
         from urllib.parse import urlsplit
         host = urlsplit(cfg.target).hostname or ""
-        if host and f"*.{host}" not in cfg.scope.allow:
-            cfg.scope.allow.append(f"*.{host}")
+        if host:
+            for pat in (host, f"*.{host}"):
+                if pat not in cfg.scope.allow:
+                    cfg.scope.allow.append(pat)
     if getattr(args, "stored_xss", False):
         cfg.stored_xss = True
     if getattr(args, "auth_ratelimit", False):
