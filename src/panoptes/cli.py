@@ -189,7 +189,7 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("providers", help="list available AI providers")
     # payloads
     sub.add_parser("payloads", help="list payload library vuln classes")
-    # mcp (run as an MCP tool server, e.g. a worker an MCP host can drive)
+    # mcp (run as an MCP tool server a host can drive)
     sub.add_parser("mcp", help="run as an MCP stdio tool server (scan/hunt tools)")
     return p
 

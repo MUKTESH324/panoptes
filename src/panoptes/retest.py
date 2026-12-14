@@ -1,6 +1,6 @@
 """Re-run a single finding's check to confirm it is still present or resolved.
 
-This powers the MCP host's retest workflow: given the URL and (optionally) the check and
+This powers the retest workflow: given the URL and (optionally) the check and
 the original fingerprint, Panoptes re-fetches the page, runs the relevant
 plugin(s), and reports whether the finding is still **open** or has been
 **resolved** — bound to fresh evidence.

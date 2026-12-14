@@ -1,82 +1,41 @@
-# Driving Panoptes from an MCP host (MCP worker)
+# Driving Panoptes as an MCP worker
 
-an MCP host is an autonomous, LLM-driven pentest
-platform: a planner decomposes a goal into intents, **workers run real tools**,
-and findings are written back into its graphs with the traffic that proves them.
-an MCP host drives external tools as **task-scoped stdio MCP servers** (see the MCP host's
-`docs/MCP-CONTAINERS.md`).
-
-Panoptes ships an MCP server (`panoptes mcp`) so an MCP host can call it as a worker.
-It exposes three tools and returns evidence-backed findings as JSON:
+Panoptes ships an MCP server (`panoptes mcp`) so an MCP host or orchestrator can
+call it as a worker over newline-delimited JSON-RPC 2.0 on stdio. It exposes four
+tools and returns evidence-backed findings as JSON:
 
 | Tool | What it does |
 | --- | --- |
 | `panoptes_scan` | Crawl + 21 non-destructive checks → `ScanResult` JSON (findings with severity, CWE, URL, evidence, remediation). |
-| `panoptes_hunt` | Full agentic hunt: planned checks, validation, exploit chains, access-control/IDOR/priv-esc/tenant testing, recommendations → `HuntResult` JSON. |
-| `panoptes_retest` | Re-run a finding's check against its URL → `{status: open\|resolved, matched_fingerprint, findings}`. Pass the original `fingerprint` to retest that specific finding — for the MCP host's retest/verification workflow. |
+| `panoptes_hunt` | Full agentic hunt: planned checks, validation, exploit chains, access-control/IDOR/priv-esc/tenant testing, recommendations → `HuntResult` JSON. Set `exploit: true` for a bounded, non-destructive PoC on confirmed findings. |
+| `panoptes_retest` | Re-run a finding's check against its URL → `{status: open\|resolved, matched_fingerprint, findings}`. Pass the original `fingerprint` to retest that specific finding. |
 | `panoptes_list_plugins` | The available checks. |
 
 Every finding carries the **captured request/response** that produced it (in its
 `request` and `response` fields, with credential headers like `Authorization`,
-`Cookie` and `Set-Cookie` redacted), so an MCP host can bind the finding to its traffic
-directly instead of re-deriving it.
+`Cookie` and `Set-Cookie` redacted), so the host can bind the finding to its
+traffic directly instead of re-deriving it.
 
-Each tool call requires `authorized: true` (your affirmation of permission, on
-top of the MCP host's own scope/approval gates), is scope-locked to the target host,
-blocks private addresses unless `allow_private: true`, and honors the container's
-egress proxy (httpx respects `HTTP(S)_PROXY`), so traffic stays inside the MCP host's
-scoped proxy.
+Each tool call requires `authorized: true` (your affirmation of permission), is
+scope-locked to the target host, blocks private addresses unless
+`allow_private: true`, and honors an egress proxy (httpx respects
+`HTTP(S)_PROXY`), so traffic can be kept inside a scoped proxy.
 
-## 1. Build the image
-
-Panoptes' MCP image derives from the an MCP host MCP **runtime** base (which provides
-`mcp-bridge`, `exec-wrap` and Python). From the an MCP host checkout:
+## 1. Build the image (optional)
 
 ```sh
-docker build -f Dockerfile.mcp-rea --target runtime -t mcp-runtime:local .
+docker build -f Dockerfile.mcp -t panoptes-mcp:local .
 ```
 
-Then from the Panoptes checkout:
+(Use immutable image digests in production.) You can also just run `panoptes mcp`
+directly from a local install — no container required.
 
-```sh
-docker build -f Dockerfile.mcp \
-  --build-arg MCP_BASE=mcp-runtime:local \
-  -t mcp-panoptes:local .
-```
+## 2. Register it with your MCP host
 
-(Use immutable image digests in production.)
-
-## 2. Register it with the runner
-
-Add a profile to your runner-administrator `mcp-profiles.json` (installed outside
-all task workspaces, readable only by the runner):
-
-```json
-{
-  "panoptes": {
-    "image": "mcp-panoptes:local",
-    "command": "panoptes",
-    "args": ["mcp"],
-    "memory_mib": 2048
-  }
-}
-```
-
-Point the runner at it and recreate it:
-
-```yaml
-services:
-  mcp-runner:
-    environment:
-      MCP_PROFILES_FILE: /etc/mcp/mcp-profiles.json
-    volumes:
-      - /srv/mcp/mcp-profiles.json:/etc/mcp/mcp-profiles.json:ro
-```
-
-Then, in the MCP host's **MCP management page**, register a stdio server named
-`panoptes` with command `panoptes` and arguments `mcp`, and bind it to the agents
-that should use it. (The runner profile of the same name is authoritative for
-sandbox execution.)
+Register a **stdio** MCP server with command `panoptes` and arguments `mcp` (or
+`docker run --rm -i panoptes-mcp:local` if you built the image), then bind it to
+the agents that should use it. Consult your host's MCP configuration for the
+exact format.
 
 ## 3. Use it
 
@@ -89,9 +48,9 @@ The agent calls the tool like any MCP tool, e.g.:
 ```
 
 The JSON result (findings, chains, authz issues, recommendations, each with
-evidence) is what an MCP host ingests and binds to the asset/traffic graphs.
+evidence) is what the host ingests.
 
-## Local smoke test (no an MCP host)
+## Local smoke test
 
 The server speaks newline-delimited JSON-RPC 2.0 on stdio, so you can drive it by
 hand:
@@ -109,7 +68,7 @@ echo '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"panoptes_s
 ## Alternative: output ingestion
 
 If you'd rather not run the MCP server, Panoptes also emits machine-readable
-output that the MCP host's scan-ingest path can parse — JSON or SARIF:
+output that a scan-ingest path can parse — JSON or SARIF:
 
 ```sh
 panoptes scan https://your-target.example --i-am-authorized --format sarif -o out.sarif

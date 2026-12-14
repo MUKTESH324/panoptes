@@ -1,9 +1,8 @@
-"""Panoptes as an MCP tool server — a worker that an MCP host (or any MCP host) can drive.
+"""Panoptes as an MCP tool server — a worker that any MCP host can drive.
 
-an MCP host drives external tools as stdio MCP servers run in task-scoped containers:
-a planner dispatches intents, workers call the tool, and the tool returns
-evidence-backed findings that get written into the MCP host's graphs. This module makes
-Panoptes one of those tools.
+An MCP host (or autonomous orchestrator) drives external tools as stdio MCP
+servers: it dispatches a call, the tool runs, and returns evidence-backed
+findings the host ingests. This module makes Panoptes one of those tools.
 
 It speaks the MCP stdio transport directly (newline-delimited JSON-RPC 2.0), so
 it needs no extra dependency, and exposes three tools:
@@ -14,10 +13,10 @@ it needs no extra dependency, and exposes three tools:
   * ``panoptes_list_plugins``— the available checks.
 
 Safety carries over: a scan refuses unless the caller passes ``authorized: true``
-(the operator's affirmation, on top of the MCP host's own scope/approval gates), every
-request is scope-enforced to the target host, and private addresses are blocked
-unless opted in. httpx honors the container's egress-proxy env, so traffic stays
-inside the MCP host's scoped proxy.
+(the operator's affirmation, on top of the host's own scope/approval gates),
+every request is scope-enforced to the target host, and private addresses are
+blocked unless opted in. httpx honors the egress-proxy env, so traffic can be
+kept inside a scoped proxy.
 """
 
 from __future__ import annotations
@@ -115,7 +114,7 @@ def _config_for(args: Dict[str, Any]) -> tuple[Config, Scope]:
         raise ToolError("'target' is required (a URL)")
     if not args.get("authorized"):
         raise ToolError("'authorized' must be true: affirm you have written permission "
-                        "to test this target (an MCP host scope/approval gates still apply).")
+                        "to test this target (the host's scope/approval gates still apply).")
     cfg = Config()
     cfg.target = target
     cfg.scope.authorized = True

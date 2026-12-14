@@ -1,7 +1,7 @@
 """Serialize HTTP request/response into finding evidence, with credential redaction.
 
-Findings carry the exact request/response that produced them so an orchestrator
-(e.g. an MCP host) can bind a finding to its traffic. Credential-bearing headers are
+Findings carry the exact request/response that produced them so an MCP host or
+orchestrator can bind a finding to its traffic. Credential-bearing headers are
 redacted by default so stored/ingested evidence never leaks the operator's
 session secrets.
 """
