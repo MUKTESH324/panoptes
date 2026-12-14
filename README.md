@@ -81,6 +81,10 @@ architecture** that makes new checks a few lines of code.
   writes an executive summary + prioritized risk/remediation narrative from the
   findings (`--ai-report`). OpenAI-compatible, Anthropic, or local **Ollama**,
   with automatic failover. Runs fully without any API key.
+- 🧩 **API scanning from a spec** (`--openapi`) — import an OpenAPI 3.x or
+  Swagger 2.0 document (local file **or** URL, YAML or JSON) and scan every
+  documented operation, including routes nothing links to. Read-only methods
+  (GET/HEAD/OPTIONS) by default; write methods are opt-in.
 - 🎯 **Payload library** — a structured, data-driven payload set (XSS, SQLi,
   SSTI, LFI, SSRF, open-redirect) with unique per-probe markers.
 - 🕸️ **Async engine** — concurrency limits + a token-bucket rate limiter so you

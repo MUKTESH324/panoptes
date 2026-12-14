@@ -46,6 +46,9 @@ _COMMON_PROPS = {
     "max_urls": {"type": "integer", "description": "Cap on URLs to crawl."},
     "plugins": {"type": "array", "items": {"type": "string"},
                 "description": "Restrict to these checks (empty = all)."},
+    "openapi": {"type": "string",
+                "description": "OpenAPI/Swagger spec (file path or URL) to import and scan "
+                               "every documented operation (read-only methods by default)."},
 }
 
 TOOLS = [
@@ -127,6 +130,8 @@ def _config_for(args: Dict[str, Any]) -> tuple[Config, Scope]:
         cfg.crawl.max_urls = int(args["max_urls"])
     if args.get("plugins"):
         cfg.plugins = [str(p) for p in args["plugins"]]
+    if args.get("openapi"):
+        cfg.openapi.path = str(args["openapi"])
     scope = Scope(allow=cfg.scope.allow, allow_private=cfg.scope.allow_private,
                   authorized=True)
     return cfg, scope

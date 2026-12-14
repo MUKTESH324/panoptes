@@ -65,8 +65,8 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--max-urls", type=int, help="cap on URLs to crawl")
     s.add_argument("--depth", type=int, help="max crawl depth")
     s.add_argument("--no-crawl", action="store_true", help="scan only the target URL")
-    s.add_argument("--openapi", metavar="FILE",
-                   help="import an OpenAPI/Swagger spec (YAML or JSON) and scan its operations")
+    s.add_argument("--openapi", metavar="FILE_OR_URL",
+                   help="import an OpenAPI/Swagger spec (file or URL, YAML or JSON) and scan its operations")
     s.add_argument("--openapi-methods", nargs="*", metavar="METHOD",
                    help="HTTP methods to send from the spec (default: GET HEAD OPTIONS). "
                         "Write methods such as POST DELETE change data on a real API.")
@@ -120,6 +120,11 @@ def build_parser() -> argparse.ArgumentParser:
     h.add_argument("--exploit", action="store_true",
                    help="prove confirmed findings with a bounded, non-destructive PoC "
                         "(RCE via read-only `id`, SQLi DB-version only; no data dumping/shells)")
+    h.add_argument("--openapi", metavar="FILE_OR_URL",
+                   help="import an OpenAPI/Swagger spec (file or URL) and scan every documented operation")
+    h.add_argument("--openapi-methods", nargs="*", metavar="METHOD",
+                   help="HTTP methods to send from the spec (default: GET HEAD OPTIONS). "
+                        "Write methods such as POST DELETE change data on a real API.")
     h.add_argument("--verify-xss", action="store_true",
                    help="browser-confirm XSS execution with a headless browser (needs Playwright)")
     h.add_argument("--ai-report", action="store_true",

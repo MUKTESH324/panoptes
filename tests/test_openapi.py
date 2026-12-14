@@ -8,7 +8,14 @@ from conftest import FakeClient, make_response
 from panoptes.config import Config, OpenApiConfig
 from panoptes.engine import Engine
 from panoptes.models import ScanResult
-from panoptes.openapi import build_operations, fetch_operations, load_spec
+from panoptes.openapi import (
+    build_operations,
+    fetch_operations,
+    fetch_spec,
+    is_url,
+    load_spec,
+    parse_spec,
+)
 from panoptes.scope import Scope
 
 TARGET = "https://api.example.com"
@@ -176,3 +183,50 @@ async def test_engine_import_reports_a_bad_spec_without_crashing(tmp_path):
     result = ScanResult(target=TARGET)
     await engine._import_openapi(FakeClient(lambda u, k: make_response(u)), {}, result)
     assert any("openapi import failed" in e for e in result.errors)
+
+
+def test_is_url_distinguishes_urls_from_paths():
+    assert is_url("https://api.example.com/openapi.json")
+    assert is_url("http://localhost/spec")
+    assert not is_url("/tmp/spec.yaml")
+    assert not is_url("spec.json")
+
+
+def test_parse_spec_reads_json_and_yaml_text_and_rejects_non_specs():
+    import json
+
+    assert "paths" in parse_spec(json.dumps(OAS3))
+    assert "paths" in parse_spec("openapi: '3.0.0'\npaths: {}\n")
+    with pytest.raises(ValueError):
+        parse_spec('{"not": "a spec"}')
+
+
+async def test_fetch_spec_from_url_parses_served_document():
+    import json
+
+    def handler(url, kwargs):
+        if url.endswith("/openapi.json"):
+            return make_response(url, status=200, text=json.dumps(OAS3))
+        raise RuntimeError("unexpected URL")
+
+    spec = await fetch_spec(FakeClient(handler), "https://api.example.com/openapi.json")
+    assert "/users/{id}" in spec["paths"]
+
+
+async def test_engine_import_fetches_spec_from_url():
+    import json
+
+    def handler(url, kwargs):
+        if url.endswith("/openapi.json"):
+            return make_response(url, status=200, text=json.dumps(OAS3))
+        return make_response(url, status=200, text="{}")
+
+    cfg = Config(target=TARGET)
+    cfg.openapi = OpenApiConfig(path="https://api.example.com/openapi.json")
+    engine = Engine(cfg, Scope(allow=["api.example.com"], authorized=True))
+    pages: dict = {}
+    result = ScanResult(target=TARGET)
+    await engine._import_openapi(FakeClient(handler), pages, result)
+
+    assert pages, "operations from the URL-fetched spec should be scanned"
+    assert result.meta["openapi"]["operations"] >= 1

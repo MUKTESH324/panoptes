@@ -79,16 +79,19 @@ class Engine:
 
     async def _import_openapi(self, client, pages: dict, result: ScanResult) -> None:
         """Add every documented operation from the spec to the pages to scan."""
-        from .openapi import build_operations, fetch_operations, load_spec
+        from .openapi import build_operations, fetch_operations, fetch_spec, is_url, load_spec
 
         oa = self.config.openapi
         try:
-            spec = load_spec(oa.path)
+            spec = await fetch_spec(client, oa.path) if is_url(oa.path) else load_spec(oa.path)
             ops, skipped = build_operations(
                 spec, self.config.target, oa.methods, oa.max_operations
             )
         except (OSError, ValueError) as exc:
             result.errors.append(f"openapi import failed: {exc}")
+            return
+        except Exception as exc:  # noqa: BLE001 - fetching the spec URL failed
+            result.errors.append(f"openapi spec fetch failed: {exc}")
             return
 
         spec_pages, errors = await fetch_operations(client, ops)
@@ -96,7 +99,7 @@ class Engine:
             pages.setdefault(url, response)
         result.errors.extend(errors)
         result.meta["openapi"] = {
-            "file": oa.path,
+            "spec": oa.path,
             "operations": len(ops),
             "fetched": len(spec_pages),
             "skipped_methods": len(skipped),

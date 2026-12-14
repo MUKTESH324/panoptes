@@ -38,17 +38,32 @@ class Operation:
     tags: List[str] = field(default_factory=list)
 
 
-def load_spec(path: str) -> Dict[str, Any]:
-    """Read a YAML or JSON OpenAPI/Swagger document."""
+def parse_spec(data: str, source: str = "spec") -> Dict[str, Any]:
+    """Parse an OpenAPI/Swagger document from YAML or JSON text."""
     import yaml  # PyYAML is a core dependency; JSON is a YAML subset
 
+    doc = yaml.safe_load(data)
+    if not isinstance(doc, dict):
+        raise ValueError(f"{source} is not an OpenAPI/Swagger object")
+    if "paths" not in doc:
+        raise ValueError(f"{source} has no 'paths' section; not an OpenAPI/Swagger spec")
+    return doc
+
+
+def load_spec(path: str) -> Dict[str, Any]:
+    """Read a YAML or JSON OpenAPI/Swagger document from a local file."""
     with open(path, "r", encoding="utf-8") as fh:
-        data = yaml.safe_load(fh)
-    if not isinstance(data, dict):
-        raise ValueError(f"{path} is not an OpenAPI/Swagger object")
-    if "paths" not in data:
-        raise ValueError(f"{path} has no 'paths' section; not an OpenAPI/Swagger spec")
-    return data
+        return parse_spec(fh.read(), path)
+
+
+def is_url(spec_ref: str) -> bool:
+    return spec_ref.startswith(("http://", "https://"))
+
+
+async def fetch_spec(client, url: str) -> Dict[str, Any]:
+    """Fetch a spec served at a URL and parse it (through the scoped client)."""
+    resp = await client.get(url)
+    return parse_spec(resp.text, url)
 
 
 def build_operations(

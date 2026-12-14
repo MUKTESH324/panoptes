@@ -154,6 +154,10 @@ class Hunt:
             if self.config.crawl.subdomains:
                 await self._subdomain_discover(client, pages, result)
 
+            # Optional OpenAPI/Swagger import — scan every documented API operation.
+            if self.config.openapi.path:
+                await self._import_openapi(client, pages, result)
+
             # Optional JS-rendering discovery (headless browser) to expand surface.
             if self.config.crawl.render:
                 await self._render_discover(client, pages, result)
@@ -369,6 +373,31 @@ class Hunt:
         except Exception as exc:  # noqa: BLE001
             result.errors.append(f"parameter discovery failed: {exc}")
         return findings
+
+    async def _import_openapi(self, client, pages, result) -> None:
+        """Import an OpenAPI/Swagger spec and add its operations to the hunt surface."""
+        from .openapi import build_operations, fetch_operations, fetch_spec, is_url, load_spec
+        oa = self.config.openapi
+        try:
+            spec = await fetch_spec(client, oa.path) if is_url(oa.path) else load_spec(oa.path)
+            ops, skipped = build_operations(
+                spec, self.config.target, oa.methods, oa.max_operations
+            )
+        except (OSError, ValueError) as exc:
+            result.errors.append(f"openapi import failed: {exc}")
+            return
+        except Exception as exc:  # noqa: BLE001 - fetching the spec URL failed
+            result.errors.append(f"openapi spec fetch failed: {exc}")
+            return
+        spec_pages, errors = await fetch_operations(client, ops)
+        for url, response in spec_pages.items():
+            pages.setdefault(url, response)
+        result.errors.extend(errors)
+        result.meta["openapi"] = {
+            "spec": oa.path, "operations": len(ops), "fetched": len(spec_pages),
+            "skipped_methods": len(skipped),
+            "read_only": {m.upper() for m in oa.methods} <= {"GET", "HEAD", "OPTIONS"},
+        }
 
     async def _subdomain_discover(self, client, pages, result) -> None:
         """Discover in-scope subdomains (crt.sh) and crawl them into the surface."""

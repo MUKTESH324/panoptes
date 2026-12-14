@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-13
+
+### Added
+- **API scanning from an OpenAPI/Swagger spec** (`--openapi`, on both `scan` and
+  `hunt`). Imports an OpenAPI 3.x or Swagger 2.0 document — a local file **or** a
+  URL (e.g. the target's own `/openapi.json`), in YAML or JSON — and builds one
+  concrete request per documented operation, so routes that nothing links to are
+  scanned too. Resolves local `$ref`s, synthesises sample path/query/body values,
+  and supports OAS3 `servers` and Swagger 2 `host`/`basePath`.
+  - Read-only methods (GET/HEAD/OPTIONS) are sent by default; write methods such
+    as POST/DELETE change data on a real API and must be opted into with
+    `--openapi-methods`.
+  - Also exposed through the MCP `panoptes_scan` / `panoptes_hunt` tools via an
+    `openapi` argument.
+  - Every imported request still passes through the scope gate.
+
 ## [0.1.2] - 2026-12-13
 
 ### Fixed
