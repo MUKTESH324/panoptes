@@ -79,11 +79,11 @@ class Engine:
 
     async def _import_openapi(self, client, pages: dict, result: ScanResult) -> None:
         """Add every documented operation from the spec to the pages to scan."""
-        from .openapi import build_operations, fetch_operations, fetch_spec, is_url, load_spec
+        from .openapi import build_operations, fetch_operations, resolve_spec
 
         oa = self.config.openapi
         try:
-            spec = await fetch_spec(client, oa.path) if is_url(oa.path) else load_spec(oa.path)
+            spec, spec_source = await resolve_spec(client, oa.path, self.config.target)
             ops, skipped = build_operations(
                 spec, self.config.target, oa.methods, oa.max_operations
             )
@@ -99,7 +99,7 @@ class Engine:
             pages.setdefault(url, response)
         result.errors.extend(errors)
         result.meta["openapi"] = {
-            "spec": oa.path,
+            "spec": spec_source,
             "operations": len(ops),
             "fetched": len(spec_pages),
             "skipped_methods": len(skipped),

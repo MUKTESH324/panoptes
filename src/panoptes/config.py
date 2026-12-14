@@ -125,7 +125,9 @@ class OobConfig:
 class OpenApiConfig:
     """Import an OpenAPI/Swagger spec and scan every documented operation."""
 
-    path: str = ""  # path to a YAML or JSON spec; empty = disabled
+    # Local file path or http(s) URL to a YAML/JSON spec; "auto" probes the
+    # target at common spec paths; empty = disabled.
+    path: str = ""
     # Read-only by default. Write methods change data on a real API; opt in.
     methods: List[str] = field(default_factory=lambda: ["GET", "HEAD", "OPTIONS"])
     max_operations: int = 200

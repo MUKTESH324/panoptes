@@ -65,8 +65,10 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--max-urls", type=int, help="cap on URLs to crawl")
     s.add_argument("--depth", type=int, help="max crawl depth")
     s.add_argument("--no-crawl", action="store_true", help="scan only the target URL")
-    s.add_argument("--openapi", metavar="FILE_OR_URL",
-                   help="import an OpenAPI/Swagger spec (file or URL, YAML or JSON) and scan its operations")
+    s.add_argument("--openapi", metavar="FILE_OR_URL", nargs="?", const="auto",
+                   help="import an OpenAPI/Swagger spec (file or URL, YAML or JSON) and scan its "
+                        "operations; pass the flag with no value to auto-discover the spec at "
+                        "common paths on the target")
     s.add_argument("--openapi-methods", nargs="*", metavar="METHOD",
                    help="HTTP methods to send from the spec (default: GET HEAD OPTIONS). "
                         "Write methods such as POST DELETE change data on a real API.")
@@ -120,8 +122,10 @@ def build_parser() -> argparse.ArgumentParser:
     h.add_argument("--exploit", action="store_true",
                    help="prove confirmed findings with a bounded, non-destructive PoC "
                         "(RCE via read-only `id`, SQLi DB-version only; no data dumping/shells)")
-    h.add_argument("--openapi", metavar="FILE_OR_URL",
-                   help="import an OpenAPI/Swagger spec (file or URL) and scan every documented operation")
+    h.add_argument("--openapi", metavar="FILE_OR_URL", nargs="?", const="auto",
+                   help="import an OpenAPI/Swagger spec (file or URL) and scan every documented "
+                        "operation; pass the flag with no value to auto-discover the spec at "
+                        "common paths on the target")
     h.add_argument("--openapi-methods", nargs="*", metavar="METHOD",
                    help="HTTP methods to send from the spec (default: GET HEAD OPTIONS). "
                         "Write methods such as POST DELETE change data on a real API.")
